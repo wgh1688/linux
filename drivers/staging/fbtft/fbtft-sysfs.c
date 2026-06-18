@@ -201,11 +201,25 @@ static ssize_t show_debug(struct device *device,
 static struct device_attribute debug_device_attr =
 	__ATTR(debug, 0660, show_debug, store_debug);
 
-void fbtft_sysfs_init(struct fbtft_par *par)
+int fbtft_sysfs_init(struct fbtft_par *par)
 {
-	device_create_file(par->info->dev, &debug_device_attr);
-	if (par->gamma.curves && par->fbtftops.set_gamma)
-		device_create_file(par->info->dev, &gamma_device_attrs[0]);
+	int ret;
+
+	ret = device_create_file(par->info->dev, &debug_device_attr);
+	if (ret)
+		return ret;
+
+	if (par->gamma.curves && par->fbtftops.set_gamma) {
+		ret = device_create_file(par->info->dev,
+					 &gamma_device_attrs[0]);
+		if (ret) {
+			device_remove_file(par->info->dev,
+					   &debug_device_attr);
+			return ret;
+		}
+	}
+
+	return 0;
 }
 
 void fbtft_sysfs_exit(struct fbtft_par *par)
