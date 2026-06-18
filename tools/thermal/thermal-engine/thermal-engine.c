@@ -192,7 +192,8 @@ static int gov_change(int tz_id, const char *name, __maybe_unused void *arg)
 
 	INFO("%s: governor changed %s -> %s\n", tz->name, tz->governor, name);
 
-	strcpy(tz->governor, name);
+	strncpy(tz->governor, name, THERMAL_NAME_LENGTH - 1);
+	tz->governor[THERMAL_NAME_LENGTH - 1] = '\0';
 
 	return 0;
 }

@@ -234,10 +234,12 @@ static int options_init(int argc, char *argv[], struct options *options)
 			usage(basename(argv[0]));
 			break;
 		case 'p':
-			strcpy(options->postfix, optarg);
+			strncpy(options->postfix, optarg, sizeof(options->postfix) - 1);
+			options->postfix[sizeof(options->postfix) - 1] = '\0';
 			break;
 		case 'o':
-			strcpy(options->output, optarg);
+			strncpy(options->output, optarg, sizeof(options->output) - 1);
+			options->output[sizeof(options->output) - 1] = '\0';
 			break;
 		case 's':
 			options->logopt = TO_SYSLOG;
@@ -260,7 +262,7 @@ static int thermometer_add_tz(const char *path, const char *name, int polling,
 	int fd;
 	char tz_path[PATH_MAX];
 
-	sprintf(tz_path, CLASS_THERMAL"/%s/temp", path);
+	snprintf(tz_path, sizeof(tz_path), CLASS_THERMAL"/%s/temp", path);
 
 	fd = open(tz_path, O_RDONLY);
 	if (fd < 0) {
@@ -312,7 +314,7 @@ static int thermometer_init(struct configuration *config,
 		if (strncmp(dirent->d_name, tz_dirname, strlen(tz_dirname)))
 			continue;
 
-		sprintf(tz_path, CLASS_THERMAL"/%s/type", dirent->d_name);
+		snprintf(tz_path, sizeof(tz_path), CLASS_THERMAL"/%s/type", dirent->d_name);
 
 		tz_file = fopen(tz_path, "r");
 		if (!tz_file) {
@@ -320,7 +322,7 @@ static int thermometer_init(struct configuration *config,
 			continue;
 		}
 
-		fscanf(tz_file, "%s", tz_type);
+		fscanf(tz_file, "%19s", tz_type);
 
 		fclose(tz_file);
 
