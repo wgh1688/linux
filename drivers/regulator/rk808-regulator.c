@@ -1319,100 +1319,90 @@ static const struct regulator_desc rk808_reg[] = {
 		RK808_DCDC_EN_REG, BIT(6)),
 };
 
+#define RK817_BUCK_DESC(_id, _name, _supply, _nvolt, _ranges, _vsel_reg)	\
+	{								\
+		.name = _name,						\
+		.supply_name = _supply,					\
+		.of_match = of_match_ptr(_name),			\
+		.regulators_node = of_match_ptr("regulators"),		\
+		.id = _id,						\
+		.ops = &rk817_buck_ops_range,				\
+		.type = REGULATOR_VOLTAGE,				\
+		.n_voltages = _nvolt,					\
+		.linear_ranges = _ranges,				\
+		.n_linear_ranges = ARRAY_SIZE(_ranges),			\
+		.vsel_reg = _vsel_reg,					\
+		.vsel_mask = RK817_BUCK_VSEL_MASK,			\
+		.enable_reg = RK817_POWER_EN_REG(0),			\
+		.enable_mask = ENABLE_MASK(_id),			\
+		.enable_val = ENABLE_MASK(_id),				\
+		.disable_val = DISABLE_VAL(_id),			\
+		.ramp_reg = RK817_BUCK_CONFIG_REG(_id),			\
+		.ramp_mask = RK817_RAMP_RATE_MASK,			\
+		.ramp_delay_table = rk817_buck1_4_ramp_table,		\
+		.n_ramp_values = ARRAY_SIZE(rk817_buck1_4_ramp_table),	\
+		.of_map_mode = rk8xx_regulator_of_map_mode,		\
+		.owner = THIS_MODULE,					\
+	}
+
+#define RK817_DCDC1_4							\
+	RK817_BUCK_DESC(RK817_ID_DCDC1, "DCDC_REG1", "vcc1",		\
+			RK817_BUCK1_SEL_CNT + 1,			\
+			rk817_buck1_voltage_ranges,			\
+			RK817_BUCK1_ON_VSEL_REG),			\
+	RK817_BUCK_DESC(RK817_ID_DCDC2, "DCDC_REG2", "vcc2",		\
+			RK817_BUCK1_SEL_CNT + 1,			\
+			rk817_buck1_voltage_ranges,			\
+			RK817_BUCK2_ON_VSEL_REG),			\
+	RK817_BUCK_DESC(RK817_ID_DCDC3, "DCDC_REG3", "vcc3",		\
+			RK817_BUCK1_SEL_CNT + 1,			\
+			rk817_buck1_voltage_ranges,			\
+			RK817_BUCK3_ON_VSEL_REG),			\
+	RK817_BUCK_DESC(RK817_ID_DCDC4, "DCDC_REG4", "vcc4",		\
+			RK817_BUCK3_SEL_CNT + 1,			\
+			rk817_buck3_voltage_ranges,			\
+			RK817_BUCK4_ON_VSEL_REG)
+
+#define RK817_LDO1_9							\
+	RK817_DESC(RK817_ID_LDO1, "LDO_REG1", "vcc5", 600, 3400, 25,	\
+		   RK817_LDO_ON_VSEL_REG(0), RK817_LDO_VSEL_MASK,	\
+		   RK817_POWER_EN_REG(1), ENABLE_MASK(0),		\
+		   DISABLE_VAL(0), 400),				\
+	RK817_DESC(RK817_ID_LDO2, "LDO_REG2", "vcc5", 600, 3400, 25,	\
+		   RK817_LDO_ON_VSEL_REG(1), RK817_LDO_VSEL_MASK,	\
+		   RK817_POWER_EN_REG(1), ENABLE_MASK(1),		\
+		   DISABLE_VAL(1), 400),				\
+	RK817_DESC(RK817_ID_LDO3, "LDO_REG3", "vcc5", 600, 3400, 25,	\
+		   RK817_LDO_ON_VSEL_REG(2), RK817_LDO_VSEL_MASK,	\
+		   RK817_POWER_EN_REG(1), ENABLE_MASK(2),		\
+		   DISABLE_VAL(2), 400),				\
+	RK817_DESC(RK817_ID_LDO4, "LDO_REG4", "vcc6", 600, 3400, 25,	\
+		   RK817_LDO_ON_VSEL_REG(3), RK817_LDO_VSEL_MASK,	\
+		   RK817_POWER_EN_REG(1), ENABLE_MASK(3),		\
+		   DISABLE_VAL(3), 400),				\
+	RK817_DESC(RK817_ID_LDO5, "LDO_REG5", "vcc6", 600, 3400, 25,	\
+		   RK817_LDO_ON_VSEL_REG(4), RK817_LDO_VSEL_MASK,	\
+		   RK817_POWER_EN_REG(2), ENABLE_MASK(0),		\
+		   DISABLE_VAL(0), 400),				\
+	RK817_DESC(RK817_ID_LDO6, "LDO_REG6", "vcc6", 600, 3400, 25,	\
+		   RK817_LDO_ON_VSEL_REG(5), RK817_LDO_VSEL_MASK,	\
+		   RK817_POWER_EN_REG(2), ENABLE_MASK(1),		\
+		   DISABLE_VAL(1), 400),				\
+	RK817_DESC(RK817_ID_LDO7, "LDO_REG7", "vcc7", 600, 3400, 25,	\
+		   RK817_LDO_ON_VSEL_REG(6), RK817_LDO_VSEL_MASK,	\
+		   RK817_POWER_EN_REG(2), ENABLE_MASK(2),		\
+		   DISABLE_VAL(2), 400),				\
+	RK817_DESC(RK817_ID_LDO8, "LDO_REG8", "vcc7", 600, 3400, 25,	\
+		   RK817_LDO_ON_VSEL_REG(7), RK817_LDO_VSEL_MASK,	\
+		   RK817_POWER_EN_REG(2), ENABLE_MASK(3),		\
+		   DISABLE_VAL(3), 400),				\
+	RK817_DESC(RK817_ID_LDO9, "LDO_REG9", "vcc7", 600, 3400, 25,	\
+		   RK817_LDO_ON_VSEL_REG(8), RK817_LDO_VSEL_MASK,	\
+		   RK817_POWER_EN_REG(3), ENABLE_MASK(0),		\
+		   DISABLE_VAL(0), 400)
+
 static const struct regulator_desc rk809_reg[] = {
-	{
-		.name = "DCDC_REG1",
-		.supply_name = "vcc1",
-		.of_match = of_match_ptr("DCDC_REG1"),
-		.regulators_node = of_match_ptr("regulators"),
-		.id = RK817_ID_DCDC1,
-		.ops = &rk817_buck_ops_range,
-		.type = REGULATOR_VOLTAGE,
-		.n_voltages = RK817_BUCK1_SEL_CNT + 1,
-		.linear_ranges = rk817_buck1_voltage_ranges,
-		.n_linear_ranges = ARRAY_SIZE(rk817_buck1_voltage_ranges),
-		.vsel_reg = RK817_BUCK1_ON_VSEL_REG,
-		.vsel_mask = RK817_BUCK_VSEL_MASK,
-		.enable_reg = RK817_POWER_EN_REG(0),
-		.enable_mask = ENABLE_MASK(RK817_ID_DCDC1),
-		.enable_val = ENABLE_MASK(RK817_ID_DCDC1),
-		.disable_val = DISABLE_VAL(RK817_ID_DCDC1),
-		.ramp_reg = RK817_BUCK_CONFIG_REG(RK817_ID_DCDC1),
-		.ramp_mask = RK817_RAMP_RATE_MASK,
-		.ramp_delay_table = rk817_buck1_4_ramp_table,
-		.n_ramp_values = ARRAY_SIZE(rk817_buck1_4_ramp_table),
-		.of_map_mode = rk8xx_regulator_of_map_mode,
-		.owner = THIS_MODULE,
-	}, {
-		.name = "DCDC_REG2",
-		.supply_name = "vcc2",
-		.of_match = of_match_ptr("DCDC_REG2"),
-		.regulators_node = of_match_ptr("regulators"),
-		.id = RK817_ID_DCDC2,
-		.ops = &rk817_buck_ops_range,
-		.type = REGULATOR_VOLTAGE,
-		.n_voltages = RK817_BUCK1_SEL_CNT + 1,
-		.linear_ranges = rk817_buck1_voltage_ranges,
-		.n_linear_ranges = ARRAY_SIZE(rk817_buck1_voltage_ranges),
-		.vsel_reg = RK817_BUCK2_ON_VSEL_REG,
-		.vsel_mask = RK817_BUCK_VSEL_MASK,
-		.enable_reg = RK817_POWER_EN_REG(0),
-		.enable_mask = ENABLE_MASK(RK817_ID_DCDC2),
-		.enable_val = ENABLE_MASK(RK817_ID_DCDC2),
-		.disable_val = DISABLE_VAL(RK817_ID_DCDC2),
-		.ramp_reg = RK817_BUCK_CONFIG_REG(RK817_ID_DCDC2),
-		.ramp_mask = RK817_RAMP_RATE_MASK,
-		.ramp_delay_table = rk817_buck1_4_ramp_table,
-		.n_ramp_values = ARRAY_SIZE(rk817_buck1_4_ramp_table),
-		.of_map_mode = rk8xx_regulator_of_map_mode,
-		.owner = THIS_MODULE,
-	}, {
-		.name = "DCDC_REG3",
-		.supply_name = "vcc3",
-		.of_match = of_match_ptr("DCDC_REG3"),
-		.regulators_node = of_match_ptr("regulators"),
-		.id = RK817_ID_DCDC3,
-		.ops = &rk817_buck_ops_range,
-		.type = REGULATOR_VOLTAGE,
-		.n_voltages = RK817_BUCK1_SEL_CNT + 1,
-		.linear_ranges = rk817_buck1_voltage_ranges,
-		.n_linear_ranges = ARRAY_SIZE(rk817_buck1_voltage_ranges),
-		.vsel_reg = RK817_BUCK3_ON_VSEL_REG,
-		.vsel_mask = RK817_BUCK_VSEL_MASK,
-		.enable_reg = RK817_POWER_EN_REG(0),
-		.enable_mask = ENABLE_MASK(RK817_ID_DCDC3),
-		.enable_val = ENABLE_MASK(RK817_ID_DCDC3),
-		.disable_val = DISABLE_VAL(RK817_ID_DCDC3),
-		.ramp_reg = RK817_BUCK_CONFIG_REG(RK817_ID_DCDC3),
-		.ramp_mask = RK817_RAMP_RATE_MASK,
-		.ramp_delay_table = rk817_buck1_4_ramp_table,
-		.n_ramp_values = ARRAY_SIZE(rk817_buck1_4_ramp_table),
-		.of_map_mode = rk8xx_regulator_of_map_mode,
-		.owner = THIS_MODULE,
-	}, {
-		.name = "DCDC_REG4",
-		.supply_name = "vcc4",
-		.of_match = of_match_ptr("DCDC_REG4"),
-		.regulators_node = of_match_ptr("regulators"),
-		.id = RK817_ID_DCDC4,
-		.ops = &rk817_buck_ops_range,
-		.type = REGULATOR_VOLTAGE,
-		.n_voltages = RK817_BUCK3_SEL_CNT + 1,
-		.linear_ranges = rk817_buck3_voltage_ranges,
-		.n_linear_ranges = ARRAY_SIZE(rk817_buck3_voltage_ranges),
-		.vsel_reg = RK817_BUCK4_ON_VSEL_REG,
-		.vsel_mask = RK817_BUCK_VSEL_MASK,
-		.enable_reg = RK817_POWER_EN_REG(0),
-		.enable_mask = ENABLE_MASK(RK817_ID_DCDC4),
-		.enable_val = ENABLE_MASK(RK817_ID_DCDC4),
-		.disable_val = DISABLE_VAL(RK817_ID_DCDC4),
-		.ramp_reg = RK817_BUCK_CONFIG_REG(RK817_ID_DCDC4),
-		.ramp_mask = RK817_RAMP_RATE_MASK,
-		.ramp_delay_table = rk817_buck1_4_ramp_table,
-		.n_ramp_values = ARRAY_SIZE(rk817_buck1_4_ramp_table),
-		.of_map_mode = rk8xx_regulator_of_map_mode,
-		.owner = THIS_MODULE,
-	},
+	RK817_DCDC1_4,
 	{
 		.name = "DCDC_REG5",
 		.supply_name = "vcc9",
@@ -1433,42 +1423,7 @@ static const struct regulator_desc rk809_reg[] = {
 		.of_map_mode = rk8xx_regulator_of_map_mode,
 		.owner = THIS_MODULE,
 	},
-	RK817_DESC(RK817_ID_LDO1, "LDO_REG1", "vcc5", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(0), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(1), ENABLE_MASK(0),
-		   DISABLE_VAL(0), 400),
-	RK817_DESC(RK817_ID_LDO2, "LDO_REG2", "vcc5", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(1), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(1), ENABLE_MASK(1),
-		   DISABLE_VAL(1), 400),
-	RK817_DESC(RK817_ID_LDO3, "LDO_REG3", "vcc5", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(2), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(1), ENABLE_MASK(2),
-		   DISABLE_VAL(2), 400),
-	RK817_DESC(RK817_ID_LDO4, "LDO_REG4", "vcc6", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(3), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(1), ENABLE_MASK(3),
-		   DISABLE_VAL(3), 400),
-	RK817_DESC(RK817_ID_LDO5, "LDO_REG5", "vcc6", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(4), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(2), ENABLE_MASK(0),
-		   DISABLE_VAL(0), 400),
-	RK817_DESC(RK817_ID_LDO6, "LDO_REG6", "vcc6", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(5), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(2), ENABLE_MASK(1),
-		   DISABLE_VAL(1), 400),
-	RK817_DESC(RK817_ID_LDO7, "LDO_REG7", "vcc7", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(6), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(2), ENABLE_MASK(2),
-		   DISABLE_VAL(2), 400),
-	RK817_DESC(RK817_ID_LDO8, "LDO_REG8", "vcc7", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(7), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(2), ENABLE_MASK(3),
-		   DISABLE_VAL(3), 400),
-	RK817_DESC(RK817_ID_LDO9, "LDO_REG9", "vcc7", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(8), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(3), ENABLE_MASK(0),
-		   DISABLE_VAL(0), 400),
+	RK817_LDO1_9,
 	RK817_DESC_SWITCH(RK809_ID_SW1, "SWITCH_REG1", "vcc9",
 			  RK817_POWER_EN_REG(3), ENABLE_MASK(2),
 			  DISABLE_VAL(2)),
@@ -1589,135 +1544,8 @@ static const struct regulator_desc rk816_reg[] = {
 };
 
 static const struct regulator_desc rk817_reg[] = {
-	{
-		.name = "DCDC_REG1",
-		.supply_name = "vcc1",
-		.of_match = of_match_ptr("DCDC_REG1"),
-		.regulators_node = of_match_ptr("regulators"),
-		.id = RK817_ID_DCDC1,
-		.ops = &rk817_buck_ops_range,
-		.type = REGULATOR_VOLTAGE,
-		.n_voltages = RK817_BUCK1_SEL_CNT + 1,
-		.linear_ranges = rk817_buck1_voltage_ranges,
-		.n_linear_ranges = ARRAY_SIZE(rk817_buck1_voltage_ranges),
-		.vsel_reg = RK817_BUCK1_ON_VSEL_REG,
-		.vsel_mask = RK817_BUCK_VSEL_MASK,
-		.enable_reg = RK817_POWER_EN_REG(0),
-		.enable_mask = ENABLE_MASK(RK817_ID_DCDC1),
-		.enable_val = ENABLE_MASK(RK817_ID_DCDC1),
-		.disable_val = DISABLE_VAL(RK817_ID_DCDC1),
-		.ramp_reg = RK817_BUCK_CONFIG_REG(RK817_ID_DCDC1),
-		.ramp_mask = RK817_RAMP_RATE_MASK,
-		.ramp_delay_table = rk817_buck1_4_ramp_table,
-		.n_ramp_values = ARRAY_SIZE(rk817_buck1_4_ramp_table),
-		.of_map_mode = rk8xx_regulator_of_map_mode,
-		.owner = THIS_MODULE,
-	}, {
-		.name = "DCDC_REG2",
-		.supply_name = "vcc2",
-		.of_match = of_match_ptr("DCDC_REG2"),
-		.regulators_node = of_match_ptr("regulators"),
-		.id = RK817_ID_DCDC2,
-		.ops = &rk817_buck_ops_range,
-		.type = REGULATOR_VOLTAGE,
-		.n_voltages = RK817_BUCK1_SEL_CNT + 1,
-		.linear_ranges = rk817_buck1_voltage_ranges,
-		.n_linear_ranges = ARRAY_SIZE(rk817_buck1_voltage_ranges),
-		.vsel_reg = RK817_BUCK2_ON_VSEL_REG,
-		.vsel_mask = RK817_BUCK_VSEL_MASK,
-		.enable_reg = RK817_POWER_EN_REG(0),
-		.enable_mask = ENABLE_MASK(RK817_ID_DCDC2),
-		.enable_val = ENABLE_MASK(RK817_ID_DCDC2),
-		.disable_val = DISABLE_VAL(RK817_ID_DCDC2),
-		.ramp_reg = RK817_BUCK_CONFIG_REG(RK817_ID_DCDC2),
-		.ramp_mask = RK817_RAMP_RATE_MASK,
-		.ramp_delay_table = rk817_buck1_4_ramp_table,
-		.n_ramp_values = ARRAY_SIZE(rk817_buck1_4_ramp_table),
-		.of_map_mode = rk8xx_regulator_of_map_mode,
-		.owner = THIS_MODULE,
-	}, {
-		.name = "DCDC_REG3",
-		.supply_name = "vcc3",
-		.of_match = of_match_ptr("DCDC_REG3"),
-		.regulators_node = of_match_ptr("regulators"),
-		.id = RK817_ID_DCDC3,
-		.ops = &rk817_buck_ops_range,
-		.type = REGULATOR_VOLTAGE,
-		.n_voltages = RK817_BUCK1_SEL_CNT + 1,
-		.linear_ranges = rk817_buck1_voltage_ranges,
-		.n_linear_ranges = ARRAY_SIZE(rk817_buck1_voltage_ranges),
-		.vsel_reg = RK817_BUCK3_ON_VSEL_REG,
-		.vsel_mask = RK817_BUCK_VSEL_MASK,
-		.enable_reg = RK817_POWER_EN_REG(0),
-		.enable_mask = ENABLE_MASK(RK817_ID_DCDC3),
-		.enable_val = ENABLE_MASK(RK817_ID_DCDC3),
-		.disable_val = DISABLE_VAL(RK817_ID_DCDC3),
-		.ramp_reg = RK817_BUCK_CONFIG_REG(RK817_ID_DCDC3),
-		.ramp_mask = RK817_RAMP_RATE_MASK,
-		.ramp_delay_table = rk817_buck1_4_ramp_table,
-		.n_ramp_values = ARRAY_SIZE(rk817_buck1_4_ramp_table),
-		.of_map_mode = rk8xx_regulator_of_map_mode,
-		.owner = THIS_MODULE,
-	}, {
-		.name = "DCDC_REG4",
-		.supply_name = "vcc4",
-		.of_match = of_match_ptr("DCDC_REG4"),
-		.regulators_node = of_match_ptr("regulators"),
-		.id = RK817_ID_DCDC4,
-		.ops = &rk817_buck_ops_range,
-		.type = REGULATOR_VOLTAGE,
-		.n_voltages = RK817_BUCK3_SEL_CNT + 1,
-		.linear_ranges = rk817_buck3_voltage_ranges,
-		.n_linear_ranges = ARRAY_SIZE(rk817_buck3_voltage_ranges),
-		.vsel_reg = RK817_BUCK4_ON_VSEL_REG,
-		.vsel_mask = RK817_BUCK_VSEL_MASK,
-		.enable_reg = RK817_POWER_EN_REG(0),
-		.enable_mask = ENABLE_MASK(RK817_ID_DCDC4),
-		.enable_val = ENABLE_MASK(RK817_ID_DCDC4),
-		.disable_val = DISABLE_VAL(RK817_ID_DCDC4),
-		.ramp_reg = RK817_BUCK_CONFIG_REG(RK817_ID_DCDC4),
-		.ramp_mask = RK817_RAMP_RATE_MASK,
-		.ramp_delay_table = rk817_buck1_4_ramp_table,
-		.n_ramp_values = ARRAY_SIZE(rk817_buck1_4_ramp_table),
-		.of_map_mode = rk8xx_regulator_of_map_mode,
-		.owner = THIS_MODULE,
-	},
-	RK817_DESC(RK817_ID_LDO1, "LDO_REG1", "vcc5", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(0), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(1), ENABLE_MASK(0),
-		   DISABLE_VAL(0), 400),
-	RK817_DESC(RK817_ID_LDO2, "LDO_REG2", "vcc5", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(1), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(1), ENABLE_MASK(1),
-		   DISABLE_VAL(1), 400),
-	RK817_DESC(RK817_ID_LDO3, "LDO_REG3", "vcc5", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(2), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(1), ENABLE_MASK(2),
-		   DISABLE_VAL(2), 400),
-	RK817_DESC(RK817_ID_LDO4, "LDO_REG4", "vcc6", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(3), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(1), ENABLE_MASK(3),
-		   DISABLE_VAL(3), 400),
-	RK817_DESC(RK817_ID_LDO5, "LDO_REG5", "vcc6", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(4), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(2), ENABLE_MASK(0),
-		   DISABLE_VAL(0), 400),
-	RK817_DESC(RK817_ID_LDO6, "LDO_REG6", "vcc6", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(5), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(2), ENABLE_MASK(1),
-		   DISABLE_VAL(1), 400),
-	RK817_DESC(RK817_ID_LDO7, "LDO_REG7", "vcc7", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(6), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(2), ENABLE_MASK(2),
-		   DISABLE_VAL(2), 400),
-	RK817_DESC(RK817_ID_LDO8, "LDO_REG8", "vcc7", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(7), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(2), ENABLE_MASK(3),
-		   DISABLE_VAL(3), 400),
-	RK817_DESC(RK817_ID_LDO9, "LDO_REG9", "vcc7", 600, 3400, 25,
-		   RK817_LDO_ON_VSEL_REG(8), RK817_LDO_VSEL_MASK,
-		   RK817_POWER_EN_REG(3), ENABLE_MASK(0),
-		   DISABLE_VAL(0), 400),
+	RK817_DCDC1_4,
+	RK817_LDO1_9,
 	RK817_BOOST_DESC(RK817_ID_BOOST, "BOOST", "vcc8", 4700, 5400, 100,
 			 RK817_BOOST_OTG_CFG, RK817_BOOST_VSEL_MASK,
 			 RK817_POWER_EN_REG(3), ENABLE_MASK(1), ENABLE_MASK(1),
