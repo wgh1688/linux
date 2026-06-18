@@ -3103,4 +3103,56 @@ config INT_POW_TEST
 	  and edge cases to ensure the accuracy and reliability of the exponentiation
 	  function.
 
-	  If unsure, say N
+	  If unsure, say N.
+
+config GCD_KUNIT_TEST
+	tristate "GCD test" if !KUNIT_ALL_TESTS
+	depends on KUNIT
+	default KUNIT_ALL_TESTS
+	help
+	  This option enables the KUnit test suite for the gcd() function,
+	  which computes the greatest common divisor of two unsigned longs.
+
+	  If unsure, say N.
+
+config LCM_KUNIT_TEST
+	tristate "LCM test" if !KUNIT_ALL_TESTS
+	depends on KUNIT
+	default KUNIT_ALL_TESTS
+	help
+	  This option enables the KUnit test suite for the lcm() and
+	  lcm_not_zero() functions, which compute the least common multiple
+	  of two unsigned longs.
+
+	  If unsure, say N.
+
+config INT_SQRT_KUNIT_TEST
+	tristate "Integer square root test" if !KUNIT_ALL_TESTS
+	depends on KUNIT
+	default KUNIT_ALL_TESTS
+	help
+	  This option enables the KUnit test suite for the int_sqrt()
+	  function, which computes the integer square root.
+
+	  If unsure, say N.
+
+config BSEARCH_KUNIT_TEST
+	tristate "Binary search test" if !KUNIT_ALL_TESTS
+	depends on KUNIT
+	default KUNIT_ALL_TESTS
+	help
+	  This option enables the KUnit test suite for the bsearch()
+	  function, which performs binary search on a sorted array.
+
+	  If unsure, say N.
+
+config CTYPE_KUNIT_TEST
+	tristate "Character type test" if !KUNIT_ALL_TESTS
+	depends on KUNIT
+	default KUNIT_ALL_TESTS
+	help
+	  This option enables the KUnit test suite for the ctype
+	  classification and conversion functions (isdigit, isalpha,
+	  toupper, tolower, etc).
+
+	  If unsure, say N.
