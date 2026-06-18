@@ -519,33 +519,23 @@ static int aem_find_aem1_count(struct aem_ipmi_data *data)
 	return ff_resp.num_instances;
 }
 
-/* Find and initialize one AEM1 instance */
-static int aem_init_aem1_inst(struct aem_ipmi_data *probe, u8 module_handle)
+/* Register an AEM instance: platform device, IPMI, hwmon, and sensors */
+static int aem_register_inst(struct aem_ipmi_data *probe,
+			     struct aem_data *data,
+			     void (*update)(struct aem_data *),
+			     int (*find_sensors)(struct aem_data *))
 {
-	struct aem_data *data;
-	int i;
-	int res = -ENOMEM;
+	int res;
 
-	data = kzalloc(sizeof(*data), GFP_KERNEL);
-	if (!data)
-		return res;
-	mutex_init(&data->lock);
-
-	/* Copy instance data */
-	data->ver_major = 1;
-	data->ver_minor = 0;
-	data->module_handle = module_handle;
-	for (i = 0; i < AEM1_NUM_ENERGY_REGS; i++)
-		data->power_period[i] = AEM_DEFAULT_POWER_INTERVAL;
-
-	/* Create sub-device for this fw instance */
 	data->id = ida_alloc(&aem_ida, GFP_KERNEL);
 	if (data->id < 0)
 		goto id_err;
 
 	data->pdev = platform_device_alloc(DRVNAME, data->id);
-	if (!data->pdev)
+	if (!data->pdev) {
+		res = -ENOMEM;
 		goto dev_err;
+	}
 	data->pdev->dev.driver = &aem_driver.driver;
 
 	res = platform_device_add(data->pdev);
@@ -554,13 +544,11 @@ static int aem_init_aem1_inst(struct aem_ipmi_data *probe, u8 module_handle)
 
 	platform_set_drvdata(data->pdev, data);
 
-	/* Set up IPMI interface */
 	res = aem_init_ipmi_data(&data->ipmi, probe->interface,
 				 probe->bmc_device);
 	if (res)
 		goto ipmi_err;
 
-	/* Register with hwmon */
 	data->hwmon_dev = hwmon_device_register(&data->pdev->dev);
 	if (IS_ERR(data->hwmon_dev)) {
 		dev_err(&data->pdev->dev,
@@ -570,19 +558,17 @@ static int aem_init_aem1_inst(struct aem_ipmi_data *probe, u8 module_handle)
 		goto hwmon_reg_err;
 	}
 
-	data->update = update_aem1_sensors;
+	data->update = update;
 	data->rs_resp = kzalloc(sizeof(*(data->rs_resp)) + 8, GFP_KERNEL);
 	if (!data->rs_resp) {
 		res = -ENOMEM;
 		goto alloc_resp_err;
 	}
 
-	/* Find sensors */
-	res = aem1_find_sensors(data);
+	res = find_sensors(data);
 	if (res)
 		goto sensor_err;
 
-	/* Add to our list of AEM devices */
 	list_add_tail(&data->list, &driver_data.aem_devices);
 
 	dev_info(data->ipmi.bmc_device, "Found AEM v%d.%d at 0x%X\n",
@@ -604,7 +590,31 @@ dev_add_err:
 dev_err:
 	ida_free(&aem_ida, data->id);
 id_err:
-	kfree(data);
+	return res;
+}
+
+/* Find and initialize one AEM1 instance */
+static int aem_init_aem1_inst(struct aem_ipmi_data *probe, u8 module_handle)
+{
+	struct aem_data *data;
+	int i;
+	int res;
+
+	data = kzalloc(sizeof(*data), GFP_KERNEL);
+	if (!data)
+		return -ENOMEM;
+	mutex_init(&data->lock);
+
+	data->ver_major = 1;
+	data->ver_minor = 0;
+	data->module_handle = module_handle;
+	for (i = 0; i < AEM1_NUM_ENERGY_REGS; i++)
+		data->power_period[i] = AEM_DEFAULT_POWER_INTERVAL;
+
+	res = aem_register_inst(probe, data, update_aem1_sensors,
+				aem1_find_sensors);
+	if (res)
+		kfree(data);
 
 	return res;
 }
@@ -666,87 +676,23 @@ static int aem_init_aem2_inst(struct aem_ipmi_data *probe,
 {
 	struct aem_data *data;
 	int i;
-	int res = -ENOMEM;
+	int res;
 
 	data = kzalloc(sizeof(*data), GFP_KERNEL);
 	if (!data)
-		return res;
+		return -ENOMEM;
 	mutex_init(&data->lock);
 
-	/* Copy instance data */
 	data->ver_major = fi_resp->major;
 	data->ver_minor = fi_resp->minor;
 	data->module_handle = fi_resp->module_handle;
 	for (i = 0; i < AEM2_NUM_ENERGY_REGS; i++)
 		data->power_period[i] = AEM_DEFAULT_POWER_INTERVAL;
 
-	/* Create sub-device for this fw instance */
-	data->id = ida_alloc(&aem_ida, GFP_KERNEL);
-	if (data->id < 0)
-		goto id_err;
-
-	data->pdev = platform_device_alloc(DRVNAME, data->id);
-	if (!data->pdev)
-		goto dev_err;
-	data->pdev->dev.driver = &aem_driver.driver;
-
-	res = platform_device_add(data->pdev);
+	res = aem_register_inst(probe, data, update_aem2_sensors,
+				aem2_find_sensors);
 	if (res)
-		goto dev_add_err;
-
-	platform_set_drvdata(data->pdev, data);
-
-	/* Set up IPMI interface */
-	res = aem_init_ipmi_data(&data->ipmi, probe->interface,
-				 probe->bmc_device);
-	if (res)
-		goto ipmi_err;
-
-	/* Register with hwmon */
-	data->hwmon_dev = hwmon_device_register(&data->pdev->dev);
-	if (IS_ERR(data->hwmon_dev)) {
-		dev_err(&data->pdev->dev,
-			"Unable to register hwmon device for IPMI interface %d\n",
-			probe->interface);
-		res = PTR_ERR(data->hwmon_dev);
-		goto hwmon_reg_err;
-	}
-
-	data->update = update_aem2_sensors;
-	data->rs_resp = kzalloc(sizeof(*(data->rs_resp)) + 8, GFP_KERNEL);
-	if (!data->rs_resp) {
-		res = -ENOMEM;
-		goto alloc_resp_err;
-	}
-
-	/* Find sensors */
-	res = aem2_find_sensors(data);
-	if (res)
-		goto sensor_err;
-
-	/* Add to our list of AEM devices */
-	list_add_tail(&data->list, &driver_data.aem_devices);
-
-	dev_info(data->ipmi.bmc_device, "Found AEM v%d.%d at 0x%X\n",
-		 data->ver_major, data->ver_minor,
-		 data->module_handle);
-	return 0;
-
-sensor_err:
-	kfree(data->rs_resp);
-alloc_resp_err:
-	hwmon_device_unregister(data->hwmon_dev);
-hwmon_reg_err:
-	ipmi_destroy_user(data->ipmi.user);
-ipmi_err:
-	platform_set_drvdata(data->pdev, NULL);
-	platform_device_del(data->pdev);
-dev_add_err:
-	platform_device_put(data->pdev);
-dev_err:
-	ida_free(&aem_ida, data->id);
-id_err:
-	kfree(data);
+		kfree(data);
 
 	return res;
 }

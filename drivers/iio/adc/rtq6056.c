@@ -113,81 +113,44 @@ static const struct reg_field rtq6059_reg_fields[F_MAX_FIELDS] = {
 	[F_RESET] = REG_FIELD(RTQ6056_REG_CONFIG, 15, 15),
 };
 
+#define RTQ605X_CHAN(_type, _ch, _addr, _sign, _info_sep, _samp_avail) \
+	{								\
+		.type = (_type),					\
+		.indexed = 1,						\
+		.channel = (_ch),					\
+		.address = (_addr),					\
+		.info_mask_separate = (_info_sep),			\
+		.info_mask_separate_available = (_samp_avail),		\
+		.info_mask_shared_by_all =				\
+			BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),		\
+		.info_mask_shared_by_all_available =			\
+			BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),		\
+		.scan_index = (_ch),					\
+		.scan_type = {						\
+			.sign = (_sign),				\
+			.realbits = 16,					\
+			.storagebits = 16,				\
+			.endianness = IIO_CPU,				\
+		},							\
+	}
+
+#define RTQ605X_CHANNELS(_samp_avail)					\
+	RTQ605X_CHAN(IIO_VOLTAGE, 0, RTQ6056_REG_SHUNTVOLT, 's',	\
+		     BIT(IIO_CHAN_INFO_RAW) | BIT(IIO_CHAN_INFO_SCALE) |\
+		     BIT(IIO_CHAN_INFO_SAMP_FREQ), _samp_avail),	\
+	RTQ605X_CHAN(IIO_VOLTAGE, 1, RTQ6056_REG_BUSVOLT, 'u',		\
+		     BIT(IIO_CHAN_INFO_RAW) | BIT(IIO_CHAN_INFO_SCALE) |\
+		     BIT(IIO_CHAN_INFO_SAMP_FREQ), _samp_avail),	\
+	RTQ605X_CHAN(IIO_POWER, 2, RTQ6056_REG_POWER, 'u',		\
+		     BIT(IIO_CHAN_INFO_RAW) | BIT(IIO_CHAN_INFO_SCALE) |\
+		     BIT(IIO_CHAN_INFO_SAMP_FREQ), 0),			\
+	RTQ605X_CHAN(IIO_CURRENT, 3, RTQ6056_REG_CURRENT, 's',		\
+		     BIT(IIO_CHAN_INFO_RAW) |				\
+		     BIT(IIO_CHAN_INFO_SAMP_FREQ), 0),			\
+	IIO_CHAN_SOFT_TIMESTAMP(RTQ6056_MAX_CHANNEL)
+
 static const struct iio_chan_spec rtq6056_channels[RTQ6056_MAX_CHANNEL + 1] = {
-	{
-		.type = IIO_VOLTAGE,
-		.indexed = 1,
-		.channel = 0,
-		.address = RTQ6056_REG_SHUNTVOLT,
-		.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |
-				      BIT(IIO_CHAN_INFO_SCALE) |
-				      BIT(IIO_CHAN_INFO_SAMP_FREQ),
-		.info_mask_separate_available = BIT(IIO_CHAN_INFO_SAMP_FREQ),
-		.info_mask_shared_by_all = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.info_mask_shared_by_all_available = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.scan_index = 0,
-		.scan_type = {
-			.sign = 's',
-			.realbits = 16,
-			.storagebits = 16,
-			.endianness = IIO_CPU,
-		},
-	},
-	{
-		.type = IIO_VOLTAGE,
-		.indexed = 1,
-		.channel = 1,
-		.address = RTQ6056_REG_BUSVOLT,
-		.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |
-				      BIT(IIO_CHAN_INFO_SCALE) |
-				      BIT(IIO_CHAN_INFO_SAMP_FREQ),
-		.info_mask_separate_available = BIT(IIO_CHAN_INFO_SAMP_FREQ),
-		.info_mask_shared_by_all = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.info_mask_shared_by_all_available = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.scan_index = 1,
-		.scan_type = {
-			.sign = 'u',
-			.realbits = 16,
-			.storagebits = 16,
-			.endianness = IIO_CPU,
-		},
-	},
-	{
-		.type = IIO_POWER,
-		.indexed = 1,
-		.channel = 2,
-		.address = RTQ6056_REG_POWER,
-		.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |
-				      BIT(IIO_CHAN_INFO_SCALE) |
-				      BIT(IIO_CHAN_INFO_SAMP_FREQ),
-		.info_mask_shared_by_all = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.info_mask_shared_by_all_available = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.scan_index = 2,
-		.scan_type = {
-			.sign = 'u',
-			.realbits = 16,
-			.storagebits = 16,
-			.endianness = IIO_CPU,
-		},
-	},
-	{
-		.type = IIO_CURRENT,
-		.indexed = 1,
-		.channel = 3,
-		.address = RTQ6056_REG_CURRENT,
-		.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |
-				      BIT(IIO_CHAN_INFO_SAMP_FREQ),
-		.info_mask_shared_by_all = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.info_mask_shared_by_all_available = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.scan_index = 3,
-		.scan_type = {
-			.sign = 's',
-			.realbits = 16,
-			.storagebits = 16,
-			.endianness = IIO_CPU,
-		},
-	},
-	IIO_CHAN_SOFT_TIMESTAMP(RTQ6056_MAX_CHANNEL),
+	RTQ605X_CHANNELS(BIT(IIO_CHAN_INFO_SAMP_FREQ)),
 };
 
 /*
@@ -198,78 +161,7 @@ static const struct iio_chan_spec rtq6056_channels[RTQ6056_MAX_CHANNEL + 1] = {
  * - calibration coefficient
  */
 static const struct iio_chan_spec rtq6059_channels[RTQ6056_MAX_CHANNEL + 1] = {
-	{
-		.type = IIO_VOLTAGE,
-		.indexed = 1,
-		.channel = 0,
-		.address = RTQ6056_REG_SHUNTVOLT,
-		.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |
-				      BIT(IIO_CHAN_INFO_SCALE) |
-				      BIT(IIO_CHAN_INFO_SAMP_FREQ),
-		.info_mask_shared_by_all = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.info_mask_shared_by_all_available = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.scan_index = 0,
-		.scan_type = {
-			.sign = 's',
-			.realbits = 16,
-			.storagebits = 16,
-			.endianness = IIO_CPU,
-		},
-	},
-	{
-		.type = IIO_VOLTAGE,
-		.indexed = 1,
-		.channel = 1,
-		.address = RTQ6056_REG_BUSVOLT,
-		.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |
-				      BIT(IIO_CHAN_INFO_SCALE) |
-				      BIT(IIO_CHAN_INFO_SAMP_FREQ),
-		.info_mask_shared_by_all = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.info_mask_shared_by_all_available = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.scan_index = 1,
-		.scan_type = {
-			.sign = 'u',
-			.realbits = 16,
-			.storagebits = 16,
-			.endianness = IIO_CPU,
-		},
-	},
-	{
-		.type = IIO_POWER,
-		.indexed = 1,
-		.channel = 2,
-		.address = RTQ6056_REG_POWER,
-		.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |
-				      BIT(IIO_CHAN_INFO_SCALE) |
-				      BIT(IIO_CHAN_INFO_SAMP_FREQ),
-		.info_mask_shared_by_all = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.info_mask_shared_by_all_available = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.scan_index = 2,
-		.scan_type = {
-			.sign = 'u',
-			.realbits = 16,
-			.storagebits = 16,
-			.endianness = IIO_CPU,
-		},
-	},
-	{
-		.type = IIO_CURRENT,
-		.indexed = 1,
-		.channel = 3,
-		.address = RTQ6056_REG_CURRENT,
-		.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |
-				      BIT(IIO_CHAN_INFO_SAMP_FREQ),
-		.info_mask_shared_by_all = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.info_mask_shared_by_all_available = BIT(IIO_CHAN_INFO_OVERSAMPLING_RATIO),
-		.scan_index = 3,
-		.scan_type = {
-			.sign = 's',
-			.realbits = 16,
-			.storagebits = 16,
-			.endianness = IIO_CPU,
-		},
-	},
-	IIO_CHAN_SOFT_TIMESTAMP(RTQ6056_MAX_CHANNEL),
+	RTQ605X_CHANNELS(0),
 };
 
 static int rtq6056_adc_read_channel(struct rtq6056_priv *priv,
