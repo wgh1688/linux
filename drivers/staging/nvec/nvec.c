@@ -732,11 +732,14 @@ static irqreturn_t nvec_interrupt(int irq, void *dev)
 	return IRQ_HANDLED;
 }
 
-static void tegra_init_i2c_slave(struct nvec_chip *nvec)
+static int tegra_init_i2c_slave(struct nvec_chip *nvec)
 {
 	u32 val;
+	int ret;
 
-	clk_prepare_enable(nvec->i2c_clk);
+	ret = clk_prepare_enable(nvec->i2c_clk);
+	if (ret)
+		return ret;
 
 	reset_control_assert(nvec->rst);
 	udelay(2);
@@ -755,6 +758,8 @@ static void tegra_init_i2c_slave(struct nvec_chip *nvec)
 	tegra_i2c_writel(0, nvec->base + I2C_SL_ADDR2);
 
 	enable_irq(nvec->irq);
+
+	return 0;
 }
 
 #ifdef CONFIG_PM_SLEEP
@@ -852,7 +857,11 @@ static int tegra_nvec_probe(struct platform_device *pdev)
 		return -ENODEV;
 	}
 
-	tegra_init_i2c_slave(nvec);
+	err = tegra_init_i2c_slave(nvec);
+	if (err) {
+		dev_err(dev, "failed to init i2c slave\n");
+		return err;
+	}
 
 	/* enable event reporting */
 	nvec_toggle_global_events(nvec, true);
@@ -932,9 +941,14 @@ static int nvec_suspend(struct device *dev)
 static int nvec_resume(struct device *dev)
 {
 	struct nvec_chip *nvec = dev_get_drvdata(dev);
+	int ret;
 
 	dev_dbg(nvec->dev, "resuming\n");
-	tegra_init_i2c_slave(nvec);
+	ret = tegra_init_i2c_slave(nvec);
+	if (ret) {
+		dev_err(nvec->dev, "failed to reinit i2c slave: %d\n", ret);
+		return ret;
+	}
 	nvec_toggle_global_events(nvec, true);
 
 	return 0;

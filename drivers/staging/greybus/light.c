@@ -274,11 +274,11 @@ static int channel_attr_groups_set(struct gb_channel *channel,
 		return -ENOMEM;
 	channel->attr_group = kzalloc(sizeof(*channel->attr_group), GFP_KERNEL);
 	if (!channel->attr_group)
-		return -ENOMEM;
+		goto err_free_attrs;
 	channel->attr_groups = kcalloc(2, sizeof(*channel->attr_groups),
 				       GFP_KERNEL);
 	if (!channel->attr_groups)
-		return -ENOMEM;
+		goto err_free_attr_group;
 
 	if (channel->flags & GB_LIGHT_CHANNEL_MULTICOLOR)
 		channel->attrs[attr++] = &dev_attr_color.attr;
@@ -294,6 +294,14 @@ static int channel_attr_groups_set(struct gb_channel *channel,
 	cdev->groups = channel->attr_groups;
 
 	return 0;
+
+err_free_attr_group:
+	kfree(channel->attr_group);
+	channel->attr_group = NULL;
+err_free_attrs:
+	kfree(channel->attrs);
+	channel->attrs = NULL;
+	return -ENOMEM;
 }
 
 static int gb_lights_fade_set(struct gb_channel *channel)
