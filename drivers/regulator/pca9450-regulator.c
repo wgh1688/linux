@@ -227,6 +227,84 @@ static int pca9450_set_dvs_levels(struct device_node *np,
 	return ret;
 }
 
+#define PCA9450_BUCK_DESC(_name, _match, _id, _nvolt, _ranges, _vsel_reg, \
+			  _vsel_mask, _enable_reg, _enable_mask, _enval) \
+	{								\
+		.desc = {						\
+			.name = _name,					\
+			.of_match = of_match_ptr(_match),		\
+			.regulators_node = of_match_ptr("regulators"),	\
+			.id = _id,					\
+			.ops = &pca9450_buck_regulator_ops,		\
+			.type = REGULATOR_VOLTAGE,			\
+			.n_voltages = _nvolt,				\
+			.linear_ranges = _ranges,			\
+			.n_linear_ranges = ARRAY_SIZE(_ranges),		\
+			.vsel_reg = _vsel_reg,				\
+			.vsel_mask = _vsel_mask,			\
+			.enable_reg = _enable_reg,			\
+			.enable_mask = _enable_mask,			\
+			.enable_val = _enval,				\
+			.owner = THIS_MODULE,				\
+		},							\
+	}
+
+#define PCA9450_LDO_DESC(_name, _match, _id, _nvolt, _ranges, _vsel_reg, \
+			 _vsel_mask, _enable_reg, _enable_mask)		\
+	{								\
+		.desc = {						\
+			.name = _name,					\
+			.of_match = of_match_ptr(_match),		\
+			.regulators_node = of_match_ptr("regulators"),	\
+			.id = _id,					\
+			.ops = &pca9450_ldo_regulator_ops,		\
+			.type = REGULATOR_VOLTAGE,			\
+			.n_voltages = _nvolt,				\
+			.linear_ranges = _ranges,			\
+			.n_linear_ranges = ARRAY_SIZE(_ranges),		\
+			.vsel_reg = _vsel_reg,				\
+			.vsel_mask = _vsel_mask,			\
+			.enable_reg = _enable_reg,			\
+			.enable_mask = _enable_mask,			\
+			.owner = THIS_MODULE,				\
+		},							\
+	}
+
+#define PCA9450_BUCK4_6(_enval)						\
+	PCA9450_BUCK_DESC("buck4", "BUCK4", PCA9450_BUCK4,		\
+			  PCA9450_BUCK4_VOLTAGE_NUM, pca9450_buck_volts,\
+			  PCA9450_REG_BUCK4OUT, BUCK4OUT_MASK,		\
+			  PCA9450_REG_BUCK4CTRL, BUCK4_ENMODE_MASK,	\
+			  _enval),					\
+	PCA9450_BUCK_DESC("buck5", "BUCK5", PCA9450_BUCK5,		\
+			  PCA9450_BUCK5_VOLTAGE_NUM, pca9450_buck_volts,\
+			  PCA9450_REG_BUCK5OUT, BUCK5OUT_MASK,		\
+			  PCA9450_REG_BUCK5CTRL, BUCK5_ENMODE_MASK,	\
+			  _enval),					\
+	PCA9450_BUCK_DESC("buck6", "BUCK6", PCA9450_BUCK6,		\
+			  PCA9450_BUCK6_VOLTAGE_NUM, pca9450_buck_volts,\
+			  PCA9450_REG_BUCK6OUT, BUCK6OUT_MASK,		\
+			  PCA9450_REG_BUCK6CTRL, BUCK6_ENMODE_MASK,	\
+			  _enval)
+
+#define PCA9450_LDO1							\
+	PCA9450_LDO_DESC("ldo1", "LDO1", PCA9450_LDO1,			\
+			 PCA9450_LDO1_VOLTAGE_NUM, pca9450_ldo1_volts,	\
+			 PCA9450_REG_LDO1CTRL, LDO1OUT_MASK,		\
+			 PCA9450_REG_LDO1CTRL, LDO1_EN_MASK)
+
+#define PCA9450_LDO4							\
+	PCA9450_LDO_DESC("ldo4", "LDO4", PCA9450_LDO4,			\
+			 PCA9450_LDO4_VOLTAGE_NUM, pca9450_ldo34_volts,	\
+			 PCA9450_REG_LDO4CTRL, LDO4OUT_MASK,		\
+			 PCA9450_REG_LDO4CTRL, LDO4_EN_MASK)
+
+#define PCA9450_LDO5							\
+	PCA9450_LDO_DESC("ldo5", "LDO5", PCA9450_LDO5,			\
+			 PCA9450_LDO5_VOLTAGE_NUM, pca9450_ldo5_volts,	\
+			 PCA9450_REG_LDO5CTRL_H, LDO5HOUT_MASK,	\
+			 PCA9450_REG_LDO5CTRL_H, LDO5H_EN_MASK)
+
 static const struct pca9450_regulator_desc pca9450a_regulators[] = {
 	{
 		.desc = {
@@ -315,150 +393,18 @@ static const struct pca9450_regulator_desc pca9450a_regulators[] = {
 			.standby_mask = BUCK3OUT_DVS1_MASK,
 		},
 	},
-	{
-		.desc = {
-			.name = "buck4",
-			.of_match = of_match_ptr("BUCK4"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_BUCK4,
-			.ops = &pca9450_buck_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_BUCK4_VOLTAGE_NUM,
-			.linear_ranges = pca9450_buck_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_buck_volts),
-			.vsel_reg = PCA9450_REG_BUCK4OUT,
-			.vsel_mask = BUCK4OUT_MASK,
-			.enable_reg = PCA9450_REG_BUCK4CTRL,
-			.enable_mask = BUCK4_ENMODE_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "buck5",
-			.of_match = of_match_ptr("BUCK5"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_BUCK5,
-			.ops = &pca9450_buck_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_BUCK5_VOLTAGE_NUM,
-			.linear_ranges = pca9450_buck_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_buck_volts),
-			.vsel_reg = PCA9450_REG_BUCK5OUT,
-			.vsel_mask = BUCK5OUT_MASK,
-			.enable_reg = PCA9450_REG_BUCK5CTRL,
-			.enable_mask = BUCK5_ENMODE_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "buck6",
-			.of_match = of_match_ptr("BUCK6"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_BUCK6,
-			.ops = &pca9450_buck_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_BUCK6_VOLTAGE_NUM,
-			.linear_ranges = pca9450_buck_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_buck_volts),
-			.vsel_reg = PCA9450_REG_BUCK6OUT,
-			.vsel_mask = BUCK6OUT_MASK,
-			.enable_reg = PCA9450_REG_BUCK6CTRL,
-			.enable_mask = BUCK6_ENMODE_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo1",
-			.of_match = of_match_ptr("LDO1"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO1,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO1_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo1_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo1_volts),
-			.vsel_reg = PCA9450_REG_LDO1CTRL,
-			.vsel_mask = LDO1OUT_MASK,
-			.enable_reg = PCA9450_REG_LDO1CTRL,
-			.enable_mask = LDO1_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo2",
-			.of_match = of_match_ptr("LDO2"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO2,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO2_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo2_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo2_volts),
-			.vsel_reg = PCA9450_REG_LDO2CTRL,
-			.vsel_mask = LDO2OUT_MASK,
-			.enable_reg = PCA9450_REG_LDO2CTRL,
-			.enable_mask = LDO2_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo3",
-			.of_match = of_match_ptr("LDO3"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO3,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO3_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo34_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo34_volts),
-			.vsel_reg = PCA9450_REG_LDO3CTRL,
-			.vsel_mask = LDO3OUT_MASK,
-			.enable_reg = PCA9450_REG_LDO3CTRL,
-			.enable_mask = LDO3_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo4",
-			.of_match = of_match_ptr("LDO4"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO4,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO4_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo34_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo34_volts),
-			.vsel_reg = PCA9450_REG_LDO4CTRL,
-			.vsel_mask = LDO4OUT_MASK,
-			.enable_reg = PCA9450_REG_LDO4CTRL,
-			.enable_mask = LDO4_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo5",
-			.of_match = of_match_ptr("LDO5"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO5,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO5_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo5_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo5_volts),
-			.vsel_reg = PCA9450_REG_LDO5CTRL_H,
-			.vsel_mask = LDO5HOUT_MASK,
-			.enable_reg = PCA9450_REG_LDO5CTRL_H,
-			.enable_mask = LDO5H_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
+	PCA9450_BUCK4_6(0),
+	PCA9450_LDO1,
+	PCA9450_LDO_DESC("ldo2", "LDO2", PCA9450_LDO2,
+			 PCA9450_LDO2_VOLTAGE_NUM, pca9450_ldo2_volts,
+			 PCA9450_REG_LDO2CTRL, LDO2OUT_MASK,
+			 PCA9450_REG_LDO2CTRL, LDO2_EN_MASK),
+	PCA9450_LDO_DESC("ldo3", "LDO3", PCA9450_LDO3,
+			 PCA9450_LDO3_VOLTAGE_NUM, pca9450_ldo34_volts,
+			 PCA9450_REG_LDO3CTRL, LDO3OUT_MASK,
+			 PCA9450_REG_LDO3CTRL, LDO3_EN_MASK),
+	PCA9450_LDO4,
+	PCA9450_LDO5,
 };
 
 /*
@@ -524,150 +470,18 @@ static const struct pca9450_regulator_desc pca9450bc_regulators[] = {
 			.standby_mask = BUCK2OUT_DVS1_MASK,
 		},
 	},
-	{
-		.desc = {
-			.name = "buck4",
-			.of_match = of_match_ptr("BUCK4"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_BUCK4,
-			.ops = &pca9450_buck_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_BUCK4_VOLTAGE_NUM,
-			.linear_ranges = pca9450_buck_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_buck_volts),
-			.vsel_reg = PCA9450_REG_BUCK4OUT,
-			.vsel_mask = BUCK4OUT_MASK,
-			.enable_reg = PCA9450_REG_BUCK4CTRL,
-			.enable_mask = BUCK4_ENMODE_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "buck5",
-			.of_match = of_match_ptr("BUCK5"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_BUCK5,
-			.ops = &pca9450_buck_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_BUCK5_VOLTAGE_NUM,
-			.linear_ranges = pca9450_buck_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_buck_volts),
-			.vsel_reg = PCA9450_REG_BUCK5OUT,
-			.vsel_mask = BUCK5OUT_MASK,
-			.enable_reg = PCA9450_REG_BUCK5CTRL,
-			.enable_mask = BUCK5_ENMODE_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "buck6",
-			.of_match = of_match_ptr("BUCK6"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_BUCK6,
-			.ops = &pca9450_buck_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_BUCK6_VOLTAGE_NUM,
-			.linear_ranges = pca9450_buck_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_buck_volts),
-			.vsel_reg = PCA9450_REG_BUCK6OUT,
-			.vsel_mask = BUCK6OUT_MASK,
-			.enable_reg = PCA9450_REG_BUCK6CTRL,
-			.enable_mask = BUCK6_ENMODE_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo1",
-			.of_match = of_match_ptr("LDO1"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO1,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO1_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo1_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo1_volts),
-			.vsel_reg = PCA9450_REG_LDO1CTRL,
-			.vsel_mask = LDO1OUT_MASK,
-			.enable_reg = PCA9450_REG_LDO1CTRL,
-			.enable_mask = LDO1_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo2",
-			.of_match = of_match_ptr("LDO2"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO2,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO2_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo2_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo2_volts),
-			.vsel_reg = PCA9450_REG_LDO2CTRL,
-			.vsel_mask = LDO2OUT_MASK,
-			.enable_reg = PCA9450_REG_LDO2CTRL,
-			.enable_mask = LDO2_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo3",
-			.of_match = of_match_ptr("LDO3"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO3,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO3_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo34_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo34_volts),
-			.vsel_reg = PCA9450_REG_LDO3CTRL,
-			.vsel_mask = LDO3OUT_MASK,
-			.enable_reg = PCA9450_REG_LDO3CTRL,
-			.enable_mask = LDO3_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo4",
-			.of_match = of_match_ptr("LDO4"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO4,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO4_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo34_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo34_volts),
-			.vsel_reg = PCA9450_REG_LDO4CTRL,
-			.vsel_mask = LDO4OUT_MASK,
-			.enable_reg = PCA9450_REG_LDO4CTRL,
-			.enable_mask = LDO4_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo5",
-			.of_match = of_match_ptr("LDO5"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO5,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO5_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo5_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo5_volts),
-			.vsel_reg = PCA9450_REG_LDO5CTRL_H,
-			.vsel_mask = LDO5HOUT_MASK,
-			.enable_reg = PCA9450_REG_LDO5CTRL_H,
-			.enable_mask = LDO5H_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
+	PCA9450_BUCK4_6(0),
+	PCA9450_LDO1,
+	PCA9450_LDO_DESC("ldo2", "LDO2", PCA9450_LDO2,
+			 PCA9450_LDO2_VOLTAGE_NUM, pca9450_ldo2_volts,
+			 PCA9450_REG_LDO2CTRL, LDO2OUT_MASK,
+			 PCA9450_REG_LDO2CTRL, LDO2_EN_MASK),
+	PCA9450_LDO_DESC("ldo3", "LDO3", PCA9450_LDO3,
+			 PCA9450_LDO3_VOLTAGE_NUM, pca9450_ldo34_volts,
+			 PCA9450_REG_LDO3CTRL, LDO3OUT_MASK,
+			 PCA9450_REG_LDO3CTRL, LDO3_EN_MASK),
+	PCA9450_LDO4,
+	PCA9450_LDO5,
 };
 
 static const struct pca9450_regulator_desc pca9451a_regulators[] = {
@@ -729,117 +543,10 @@ static const struct pca9450_regulator_desc pca9451a_regulators[] = {
 			.standby_mask = BUCK2OUT_DVS1_MASK,
 		},
 	},
-	{
-		.desc = {
-			.name = "buck4",
-			.of_match = of_match_ptr("BUCK4"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_BUCK4,
-			.ops = &pca9450_buck_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_BUCK4_VOLTAGE_NUM,
-			.linear_ranges = pca9450_buck_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_buck_volts),
-			.vsel_reg = PCA9450_REG_BUCK4OUT,
-			.vsel_mask = BUCK4OUT_MASK,
-			.enable_reg = PCA9450_REG_BUCK4CTRL,
-			.enable_mask = BUCK4_ENMODE_MASK,
-			.enable_val = BUCK_ENMODE_ONREQ,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "buck5",
-			.of_match = of_match_ptr("BUCK5"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_BUCK5,
-			.ops = &pca9450_buck_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_BUCK5_VOLTAGE_NUM,
-			.linear_ranges = pca9450_buck_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_buck_volts),
-			.vsel_reg = PCA9450_REG_BUCK5OUT,
-			.vsel_mask = BUCK5OUT_MASK,
-			.enable_reg = PCA9450_REG_BUCK5CTRL,
-			.enable_mask = BUCK5_ENMODE_MASK,
-			.enable_val = BUCK_ENMODE_ONREQ,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "buck6",
-			.of_match = of_match_ptr("BUCK6"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_BUCK6,
-			.ops = &pca9450_buck_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_BUCK6_VOLTAGE_NUM,
-			.linear_ranges = pca9450_buck_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_buck_volts),
-			.vsel_reg = PCA9450_REG_BUCK6OUT,
-			.vsel_mask = BUCK6OUT_MASK,
-			.enable_reg = PCA9450_REG_BUCK6CTRL,
-			.enable_mask = BUCK6_ENMODE_MASK,
-			.enable_val = BUCK_ENMODE_ONREQ,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo1",
-			.of_match = of_match_ptr("LDO1"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO1,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO1_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo1_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo1_volts),
-			.vsel_reg = PCA9450_REG_LDO1CTRL,
-			.vsel_mask = LDO1OUT_MASK,
-			.enable_reg = PCA9450_REG_LDO1CTRL,
-			.enable_mask = LDO1_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo4",
-			.of_match = of_match_ptr("LDO4"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO4,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO4_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo34_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo34_volts),
-			.vsel_reg = PCA9450_REG_LDO4CTRL,
-			.vsel_mask = LDO4OUT_MASK,
-			.enable_reg = PCA9450_REG_LDO4CTRL,
-			.enable_mask = LDO4_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
-	{
-		.desc = {
-			.name = "ldo5",
-			.of_match = of_match_ptr("LDO5"),
-			.regulators_node = of_match_ptr("regulators"),
-			.id = PCA9450_LDO5,
-			.ops = &pca9450_ldo_regulator_ops,
-			.type = REGULATOR_VOLTAGE,
-			.n_voltages = PCA9450_LDO5_VOLTAGE_NUM,
-			.linear_ranges = pca9450_ldo5_volts,
-			.n_linear_ranges = ARRAY_SIZE(pca9450_ldo5_volts),
-			.vsel_reg = PCA9450_REG_LDO5CTRL_H,
-			.vsel_mask = LDO5HOUT_MASK,
-			.enable_reg = PCA9450_REG_LDO5CTRL_H,
-			.enable_mask = LDO5H_EN_MASK,
-			.owner = THIS_MODULE,
-		},
-	},
+	PCA9450_BUCK4_6(BUCK_ENMODE_ONREQ),
+	PCA9450_LDO1,
+	PCA9450_LDO4,
+	PCA9450_LDO5,
 };
 
 static irqreturn_t pca9450_irq_handler(int irq, void *data)
