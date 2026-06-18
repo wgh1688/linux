@@ -64,7 +64,8 @@ int get_clocksources(char list[][30])
 				break;
 		}
 		*tmp = '\0';
-		strcpy(list[i], head);
+		strncpy(list[i], head, 29);
+		list[i][29] = '\0';
 		head = tmp + 1;
 		i++;
 	}
@@ -108,7 +109,7 @@ int run_tests(int secs)
 	int ret;
 	char buf[255];
 
-	sprintf(buf, "./inconsistency-check -t %i", secs);
+	snprintf(buf, sizeof(buf), "./inconsistency-check -t %i", secs);
 	ret = system(buf);
 	if (WIFEXITED(ret) && WEXITSTATUS(ret))
 		return WEXITSTATUS(ret);

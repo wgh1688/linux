@@ -296,9 +296,9 @@ static int list_gadget_devices(bool parsable)
 		d_desc = (const struct usb_device_descriptor *) descriptors;
 
 		idVendor = le16toh(d_desc->idVendor);
-		sprintf(idVendor_buf, "0x%4x", idVendor);
+		snprintf(idVendor_buf, sizeof(idVendor_buf), "0x%4x", idVendor);
 		idProduct = le16toh(d_desc->idProduct);
-		sprintf(idProduct_buf, "0x%4x", idVendor);
+		snprintf(idProduct_buf, sizeof(idProduct_buf), "0x%4x", idProduct);
 		busid = udev_device_get_sysname(dev);
 
 		/* Get product name. */

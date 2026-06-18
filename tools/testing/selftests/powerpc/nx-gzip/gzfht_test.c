@@ -348,9 +348,11 @@ int compress_file(int argc, char **argv, void *handle)
 	dsttotlen = dsttotlen + 8;
 	outlen    = outlen - 8;
 
-	assert(FNAME_MAX > (strlen(argv[1]) + strlen(FEXT)));
-	strcpy(outname, argv[1]);
-	strcat(outname, FEXT);
+	if (strlen(argv[1]) + strlen(FEXT) >= FNAME_MAX) {
+		fprintf(stderr, "filename too long: %s\n", argv[1]);
+		exit(-1);
+	}
+	snprintf(outname, FNAME_MAX, "%s%s", argv[1], FEXT);
 	if (write_file(outname, outbuf, dsttotlen)) {
 		fprintf(stderr, "write error: %s\n", outname);
 		exit(-1);
